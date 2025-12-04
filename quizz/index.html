@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>online quiz</title>
+    <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f3f3;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
+    }
+    h2, h3 {
+      text-align: center;
+    }
+    label {
+      font-weight: bold;
+    }
+    input, button {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0 15px;
+      box-sizing: border-box;
+    }
+    .question {
+      margin: 15px 0;
+    }
+    .hidden {
+      display: none;
+    }
+    .timer {
+      font-weight: bold;
+      color: red;
+      text-align: right;
+    }
+    button {
+      background: blue;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: darkblue;
+    }
+  </style>
+</head>
+<body>
+<div class="container" id="studentDetails">
+  <h2>Student Quiz</h2>
+  <label>Name:</label>
+  <input type="text" id="name" required>
+  
+  <label>Email:</label>
+  <input type="email" id="email" required>
+
+   <label>USN:</label>
+  <input type="text" id="usn" required>
+
+   <label>Branch:</label>
+  <input list="branches" name="branch" id="branch" required>
+  <datalist id="branches">
+  <option value="CSE">
+  <option value="ISE">
+  <option value="AIML">
+  <option value="ECE">
+  <option value="ME">
+  <option value="DS">
+</datalist>
+
+   <label>Section:</label>
+  <input list="sections" name="section" id="section" required>
+  <datalist id="sections">
+  <option value="A">
+  <option value="B">
+  <option value="C">
+</datalist>
+
+  <button onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div class="container hidden" id="quizContainer">
+  <h3 id="questionText"></h3>
+  <div id="options"></div>
+  <div class="timer">Time Left: <span id="time">15</span>s</div>
+  <button onclick="nextQuestion()">Next</button>
+</div>
+
+<div class="container hidden" id="resultContainer">
+  <h2>Quiz Completed</h2>
+  <p id="resultText"></p>
+</div>
+<script>
+  function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+  const questions = [
+  // C Programming
+  { question: " Which of the following is the correct format specifier for int in C?", options: ["%d", "%c", "%f"], answer: "%d" },
+  { question: " Which header file is required for printf() and scanf() in C?", options: ["<stdio.h>", "<stdlib.h>", "<string.h>"], answer: "<stdio.h>" },
+  { question: " Which operator is used to access the value stored at an address in C?", options: ["*", "&", "->"], answer: "*" },
+  { question: " What is the default return type of a function in C if not specified?", options: ["int", "float", "void"], answer: "int" },
+  { question: " Which keyword is used to define a constant in C?", options: ["const", "constant", "define"], answer: "const" },
+
+  // C++ Programming
+  { question: " Which of the following is not a feature of C++?", options: ["Object-Oriented", "Platform Independent", "Encapsulation"], answer: "Platform Independent" },
+  { question: " Which concept allows the same function name to be used for different tasks in C++?", options: ["Polymorphism", "Inheritance", "Encapsulation"], answer: "Polymorphism" },
+  { question: " Which operator is overloaded when using cout in C++?", options: ["<<", ">>", "+"], answer: "<<" },
+  { question: " Which of the following is used to define a class in C++?", options: ["struct", "class", "object"], answer: "class" },
+  { question: " Which keyword is used for inheritance in C++?", options: ["extends", "inherits", ":", "derive"], answer: ":" },
+
+  // Data Structures
+  { question: " Which data structure uses LIFO (Last In First Out)?", options: ["Queue", "Stack", "Linked List"], answer: "Stack" },
+  { question: " Which data structure uses FIFO (First In First Out)?", options: ["Queue", "Stack", "Tree"], answer: "Queue" },
+  { question: " What is the time complexity of searching in a balanced binary search tree?", options: ["O(n)", "O(log n)", "O(1)"], answer: "O(log n)" },
+  { question: " Which traversal of a binary tree gives nodes in sorted order?", options: ["Preorder", "Postorder", "Inorder"], answer: "Inorder" },
+  { question: " Which data structure is used for implementing recursion?", options: ["Queue", "Stack", "Array"], answer: "Stack" },
+
+  // More C/C++/DS Mix
+  { question: " Which function is used to dynamically allocate memory in C?", options: ["malloc()", "alloc()", "new"], answer: "malloc()" },
+  { question: " Which keyword is used in C++ to handle exceptions?", options: ["try", "catch", "throw"], answer: "throw" },
+  { question: " In a linked list, what does the last node contain?", options: ["Data only", "Next pointer as NULL", "Head pointer"], answer: "Next pointer as NULL" },
+  { question: " Which sorting algorithm has the best average case time complexity?", options: ["Bubble Sort", "Merge Sort", "Selection Sort"], answer: "Merge Sort" },
+  { question: " In C, which loop is guaranteed to execute at least once?", options: ["for", "while", "do-while"], answer: "do-while" }
+];
+
+  let currentQuestion = 0;
+  let score = 0;
+  let timer;
+  let timeLeft = 15;
+  let studentName = "";
+  let studentEmail = "";
+  let studentUSN = "";
+  let studentBranch = "";
+  let studentSection = "";
+  
+
+function startQuiz() {
+  studentName = document.getElementById("name").value;
+  studentEmail = document.getElementById("email").value;
+  studentUSN = document.getElementById("usn").value;
+  studentBranch = document.getElementById("branch").value;
+  studentSection = document.getElementById("section").value;
+
+  if (!studentName || !studentEmail || !studentUSN || !studentBranch || !studentSection) {
+    alert("Please enter your name, email, USN, branch, and section!");
+    return;
+  }
+
+  // 🔀 Shuffle questions before quiz starts
+  shuffle(questions);
+  
+  // 🔀 Shuffle options for each question
+  questions.forEach(q => shuffle(q.options));
+
+  document.getElementById("studentDetails").classList.add("hidden");
+  document.getElementById("quizContainer").classList.remove("hidden");
+
+  loadQuestion();
+}
+
+
+
+  function loadQuestion() {
+  if (currentQuestion >= questions.length) {
+    endQuiz();
+    return;
+  }
+
+  document.getElementById("questionText").innerText =
+    "Question " + (currentQuestion + 1) + ". " + questions[currentQuestion].question;
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+
+  questions[currentQuestion].options.forEach(opt => {
+    let btn = document.createElement("input");
+    btn.type = "radio";
+    btn.name = "option";
+    btn.value = opt;
+
+    let label = document.createElement("label");
+    label.innerText = opt;
+    label.style.marginLeft = "5px";
+
+    let br = document.createElement("br");
+
+    optionsDiv.appendChild(btn);
+    optionsDiv.appendChild(label);
+    optionsDiv.appendChild(br);
+  });
+
+  // Reset timer
+  timeLeft = 15;
+  document.getElementById("time").innerText = timeLeft;
+  clearInterval(timer);
+  timer = setInterval(updateTimer, 1000);
+}
+
+  function updateTimer() {
+    timeLeft--;
+    document.getElementById("time").innerText = timeLeft;
+    if (timeLeft <= 0) {
+      nextQuestion(); // auto move to next
+    }
+  }
+
+  function nextQuestion() {
+    clearInterval(timer);
+
+    const selected = document.querySelector('input[name="option"]:checked');
+    if (selected && selected.value === questions[currentQuestion].answer) {
+      score++;
+    }
+
+    currentQuestion++;
+    loadQuestion();
+  }
+
+  function endQuiz() {
+  document.getElementById("quizContainer").classList.add("hidden");
+  document.getElementById("resultContainer").classList.remove("hidden");
+
+  // 🎨 Create a styled result message
+  let percentage = ((score / questions.length) * 100).toFixed(2);
+
+  document.getElementById("resultText").innerHTML = `
+    <div class="result-card">
+      <h3>🎉 Quiz Completed 🎉</h3>
+      <p><strong>Name:</strong> ${studentName}</p>
+      <p><strong>Email:</strong> ${studentEmail}</p>
+      <p><strong>USN:</strong> ${studentUSN}</p>
+      <p><strong>Branch:</strong> ${studentBranch}</p>
+      <p><strong>Section:</strong> ${studentSection}</p>
+      <hr>
+      <h2>Your Score: ${score} / ${questions.length}</h2>
+      <h3>Percentage: ${percentage}%</h3>
+      <h3 class="${score >= questions.length/2 ? 'pass' : 'fail'}">
+        ${score >= questions.length/2 ? "✅ Passed" : "❌ Failed"}
+      </h3>
+    </div>
+  `;
+}
+
+  </script>
+  </body>
+</html>
